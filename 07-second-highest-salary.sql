@@ -38,3 +38,5 @@ WHERE salary < (SELECT max(e2.salary) FROM employees e2);
 
  Третий способ, DENSE_RANK, — после задания 9 (оконные функции).
 */
+
+SELECT max(*);
