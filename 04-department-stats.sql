@@ -26,6 +26,9 @@ SELECT count(NULL);
  count(*) считает строки, count(колонка) — только строки, где колонка не NULL:
  у Marina dept_id = NULL, поэтому 1 и 0.
  Все агрегаты, кроме count(*), пропускают NULL (avg делит на число не-NULL значений).
+ Если значений не осталось (все NULL): count(x) = 0, а sum, avg, max, min = NULL.
+ Пример: 100, 200, NULL → count(*) = 3, count(x) = 2, avg = 150;
+         NULL, NULL, NULL → count(*) = 3, count(x) = 0, avg = NULL.
  Округление: round(x, 1) — только для numeric; для double precision нужно round(x::numeric, 1).
  avg от int возвращает numeric. DataGrip скрывает .0 при показе, psql показывает 355.0.
 */
