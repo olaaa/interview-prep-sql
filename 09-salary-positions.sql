@@ -104,3 +104,24 @@ ORDER BY rn;
  Marina  | 150    | 11 | 11  | 9
 */
 
+SELECT name,
+       salary,
+       row_number() OVER (ORDER BY salary DESC, id) AS rn,
+       rank() OVER (ORDER BY salary DESC) AS rnk,
+       dense_rank() OVER (ORDER BY salary DESC) AS drnk
+FROM employees
+ORDER BY rn;
+/*
+ Вывод к шагу 3 и ко всему заданию.
+ «Равные делят место, следующее не пропускается» (1, 2, 2, 3) — DENSE_RANK(), dense — «плотный».
+ DENSE_RANK = номер уровня значения: N-я по величине различная зарплата — это drnk = N.
+
+ Устно на собеседовании, на зарплатах 400, 380, 380, 360:
+ ROW_NUMBER — 1, 2, 3, 4: номера не повторяются, равных различает вторая колонка в ORDER BY.
+ RANK       — 1, 2, 2, 4: равные делят место, следующее пропускается.
+ DENSE_RANK — 1, 2, 2, 3: равные делят место, без пропусков.
+
+ Окно vs GROUP BY: GROUP BY сворачивает группу в одну строку,
+ окно (функция() OVER (...)) считает по группе и приписывает результат к каждой строке.
+ PARTITION BY — на какие группы делить, ORDER BY внутри OVER — порядок внутри окна.
+*/
