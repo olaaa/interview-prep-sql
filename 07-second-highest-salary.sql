@@ -77,7 +77,6 @@ WHERE DENSE_RANK() OVER (ORDER BY salary DESC) = 2;
    WHERE dense_rank() OVER (...) = 2    — window functions are not allowed in WHERE.
  На уровне 2 строк может быть несколько (Darya и Evgeny) — DISTINCT, зарплата у них одна.
  Если второй зарплаты нет — ноль строк: DENSE_RANK не агрегат, строку с NULL он не создаёт.
- В PostgreSQL нет QUALIFY (есть в Snowflake, BigQuery, DuckDB) — поэтому подзапрос.
 
  Итог по трём способам, если второй зарплаты нет:
    max с подзапросом — одна строка с NULL;
