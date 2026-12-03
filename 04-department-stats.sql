@@ -13,3 +13,19 @@
  NULL    | 1        | 0        | 150.0
 */
 
+SELECT dept_id, count(*) AS all_rows, count(dept_id) AS non_null, round(avg(salary), 1) AS avg_salary
+FROM employees
+GROUP BY dept_id
+ORDER BY dept_id;
+
+SELECT count(NULL);
+/*
+ Вывод.
+ «Сгруппируй по X» — это GROUP BY X. В SELECT после него — только X и агрегаты.
+ Все NULL в X попадают в одну группу; при ORDER BY X по возрастанию NULL — в конце (NULLS FIRST, чтобы в начале).
+ count(*) считает строки, count(колонка) — только строки, где колонка не NULL:
+ у Marina dept_id = NULL, поэтому 1 и 0.
+ Все агрегаты, кроме count(*), пропускают NULL (avg делит на число не-NULL значений).
+ Округление: round(x, 1) — только для numeric; для double precision нужно round(x::numeric, 1).
+ avg от int возвращает numeric. DataGrip скрывает .0 при показе, psql показывает 355.0.
+*/
