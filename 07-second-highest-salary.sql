@@ -17,9 +17,9 @@ ORDER BY salary DESC
 LIMIT 1
 OFFSET 1;
 
-SELECT max(salary) AS second_salary
+SELECT MAX(salary) AS second_salary
 FROM employees
-WHERE salary < (SELECT max(e2.salary) FROM employees e2);
+WHERE salary < (SELECT MAX(e2.salary) FROM employees e2);
 
 /*
  Вывод.
@@ -52,3 +52,35 @@ WHERE salary < (SELECT max(e2.salary) FROM employees e2);
  Потом скажи вслух, что вернёт этот способ, если у всех зарплата 400.
 */
 
+SELECT DISTINCT salary AS second_salary
+FROM (SELECT salary,
+             DENSE_RANK() OVER (ORDER BY salary DESC) AS drank
+      FROM employees) t
+WHERE drank = 2;
+
+SELECT salary,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS drank
+FROM employees
+WHERE drank = 2;
+SELECT salary,
+       DENSE_RANK() OVER (ORDER BY salary DESC) AS drank
+FROM employees
+WHERE DENSE_RANK() OVER (ORDER BY salary DESC) = 2;
+/*
+ Вывод к способу 3.
+ Вторая по величине различная зарплата = уровень 2 = DENSE_RANK() = 2.
+ Окно нельзя писать в WHERE, GROUP BY, HAVING — только в SELECT и ORDER BY.
+ Порядок выполнения: FROM → WHERE → GROUP BY → HAVING → окна → SELECT → ORDER BY.
+ Поэтому: окно считаем в подзапросе (FROM (...) t, алиас обязателен) или в WITH, фильтруем снаружи.
+ Две ошибки, одна причина:
+   WHERE drank = 2                      — column "drank" does not exist: WHERE не видит алиасы из SELECT;
+   WHERE dense_rank() OVER (...) = 2    — window functions are not allowed in WHERE.
+ На уровне 2 строк может быть несколько (Darya и Evgeny) — DISTINCT, зарплата у них одна.
+ Если второй зарплаты нет — ноль строк: DENSE_RANK не агрегат, строку с NULL он не создаёт.
+ В PostgreSQL нет QUALIFY (есть в Snowflake, BigQuery, DuckDB) — поэтому подзапрос.
+
+ Итог по трём способам, если второй зарплаты нет:
+   max с подзапросом — одна строка с NULL;
+   DISTINCT + OFFSET — ноль строк;
+   DENSE_RANK        — ноль строк.
+*/
