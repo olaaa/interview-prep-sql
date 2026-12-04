@@ -13,12 +13,15 @@
  NULL    | 1        | 0        | 150.0
 */
 
-SELECT dept_id, count(*) AS all_rows, count(dept_id) AS non_null, round(avg(salary), 1) AS avg_salary
+SELECT dept_id,
+       COUNT(*) AS all_rows,
+       COUNT(dept_id) AS non_null,
+       ROUND(AVG(salary), 1) AS avg_salary
 FROM employees
 GROUP BY dept_id
 ORDER BY dept_id;
 
-SELECT count(NULL);
+SELECT COUNT(NULL);
 /*
  Вывод.
  «Сгруппируй по X» — это GROUP BY X. В SELECT после него — только X и агрегаты.
