@@ -22,3 +22,33 @@
  Analytics  | Lev      | 360
 */
 
+SELECT *
+FROM (SELECT d.name                                                           AS department,
+             e.name                                                           AS employee,
+             e.salary                                                         AS salary,
+             ROW_NUMBER() OVER (PARTITION BY d.id ORDER BY salary DESC, e.id) AS rn
+      FROM employees e
+               JOIN departments d ON e.dept_id = d.id) rnt
+WHERE rn < 3;
+
+SELECT DISTINCT ON (d.id)
+    d.name AS department,
+    e.name AS employee,
+    e.salary AS salary
+FROM employees e
+JOIN departments d ON e.dept_id = d.id
+ORDER BY d.id, e.salary DESC, e.id;
+/*
+ Вывод.
+ «Ровно N лучших в каждой группе» — ROW_NUMBER() OVER (PARTITION BY группа ORDER BY метрика DESC, id),
+ фильтр rn <= N снаружи. Именно ROW_NUMBER: RANK и DENSE_RANK дали бы равным одинаковый номер,
+ и в группу попало бы больше N (в Payments Darya и Evgeny обе 380).
+ id в ORDER BY — кто из равных выше.
+
+ «По одному на группу» в PostgreSQL короче — DISTINCT ON, без окна и подзапроса:
+ SELECT DISTINCT ON (группа) … ORDER BY группа, порядок_внутри_группы.
+ DISTINCT ON (группа) — по одной строке на значение группы («различные по группе»);
+ какая останется — первая по ORDER BY. ORDER BY обязан начинаться с колонок DISTINCT ON,
+ чтобы строки группы стояли рядом; остальное в ORDER BY решает, кто в группе первый.
+ Обычный DISTINCT — убирает строки, у которых совпадают все колонки SELECT.
+*/
