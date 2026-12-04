@@ -82,8 +82,8 @@ ORDER BY month;
 */
 
 SELECT *,
-       revenue - prev                                   AS diff,
-       ROUND((revenue::NUMERIC - prev) / prev * 100, 1) AS pct
+       revenue - prev                                              AS diff,
+       ROUND((revenue::NUMERIC - prev) / NULLIF(prev, 0) * 100, 1) AS pct
 FROM (SELECT *,
              LAG(revenue) OVER (ORDER BY month) AS prev
       FROM (SELECT TO_CHAR(ordered_on, 'YYYY-MM') AS month,
