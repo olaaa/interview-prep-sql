@@ -19,8 +19,8 @@
  2025-03 | 6600
 */
 
-SELECT to_char(ordered_on, 'YYYY-MM') AS month,
-       sum(amount) AS revenue
+SELECT TO_CHAR(ordered_on, 'YYYY-MM') AS month,
+       SUM(amount)                    AS revenue
 FROM orders
 WHERE status = 'paid'
 GROUP BY month
@@ -47,5 +47,37 @@ ORDER BY month;
  2025-01 | 3400    | NULL
  2025-02 | 3500    | 3400
  2025-03 | 6600    | 3500
+*/
+
+SELECT *,
+       LAG(revenue) OVER (ORDER BY month) AS prev
+FROM (SELECT TO_CHAR(ordered_on, 'YYYY-MM') AS month,
+             SUM(amount)                    AS revenue
+      FROM orders
+      WHERE status = 'paid'
+      GROUP BY month) gbm
+ORDER BY month;
+/*
+ Вывод к шагу 2.
+ «Значение из предыдущей строки», «по сравнению с прошлым месяцем» — LAG(x) OVER (ORDER BY порядок).
+ ORDER BY внутри OVER задаёт, какая строка предыдущая. У первой строки предыдущей нет — NULL.
+ Внутри LAG(...) и внутри OVER (...) алиасы из SELECT не видны (окна считаются раньше SELECT):
+   LAG(revenue)       — column "revenue" does not exist;
+   OVER (ORDER BY month) — column "month" does not exist.
+ Решение — подзапрос: внутри группировка (month, revenue), снаружи LAG по уже готовым колонкам.
+*/
+
+/*
+ Шаг 3.
+
+ Добавь изменение к предыдущему месяцу: на сколько выросла выручка (колонка diff)
+ и на сколько процентов (колонка pct, округлить до одного знака).
+ У первого месяца сравнивать не с чем — там пусто.
+
+ Ожидаемый результат (3 строки):
+ month   | revenue | prev | diff | pct
+ 2025-01 | 3400    | NULL | NULL | NULL
+ 2025-02 | 3500    | 3400 | 100  | 2.9
+ 2025-03 | 6600    | 3500 | 3100 | 88.6
 */
 
