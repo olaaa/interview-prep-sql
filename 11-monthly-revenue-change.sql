@@ -81,3 +81,29 @@ ORDER BY month;
  2025-03 | 6600    | 3500 | 3100 | 88.6
 */
 
+SELECT *,
+       revenue - prev                                   AS diff,
+       ROUND((revenue::NUMERIC - prev) / prev * 100, 1) AS pct
+FROM (SELECT *,
+             LAG(revenue) OVER (ORDER BY month) AS prev
+      FROM (SELECT TO_CHAR(ordered_on, 'YYYY-MM') AS month,
+                   SUM(amount)                    AS revenue
+            FROM orders
+            WHERE status = 'paid'
+            GROUP BY month) gbm) t
+ORDER BY month;
+/*
+ Вывод к шагу 3.
+ Алиас из SELECT не виден и соседним выражениям того же SELECT: revenue - prev рядом с AS prev —
+ column "prev" does not exist. Все колонки SELECT считаются одновременно; алиас становится колонкой
+ только снаружи. Решение: повторить выражение или ещё один уровень подзапроса.
+
+ Целочисленное деление, как в Java: amount int, sum(int) — bigint, LAG — bigint;
+ 100 / 3400 = 0, поэтому pct был 0. Нужен дробный результат (проценты, доли, средние) —
+ хотя бы одно число к numeric: x::numeric или литерал 100.0.
+ numeric — точное десятичное число, в Java BigDecimal. Деньги в PostgreSQL: numeric(p, 2),
+ не double precision (неточный) и не money.
+
+ Деление на ноль (prev = 0) — ERROR: division by zero, весь запрос падает.
+ Защита: x / NULLIF(prev, 0) — при prev = 0 будет NULL вместо ошибки.
+*/
