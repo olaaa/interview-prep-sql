@@ -18,10 +18,10 @@
  4           | 2025-03-02 | 1000   | 2
 */
 
-SELECT customer_id, ordered_on, amount, count(*)
+SELECT customer_id, ordered_on, amount, COUNT(*)
 FROM orders
 GROUP BY (customer_id, ordered_on, amount)
-HAVING count(*) > 1;
+HAVING COUNT(*) > 1;
 /*
  Вывод к шагу 1.
  «Найти повторы», «дубликаты» — GROUP BY по колонкам, которые определяют повтор,
@@ -41,10 +41,10 @@ HAVING count(*) > 1;
  14
 */
 
-SELECT id FROM (
-SELECT id,
-       row_number() OVER (PARTITION BY customer_id, ordered_on, amount ORDER BY id) rn
-FROM orders) t
+SELECT id
+FROM (SELECT id,
+             ROW_NUMBER() OVER (PARTITION BY customer_id, ordered_on, amount ORDER BY id) rn
+      FROM orders) t
 WHERE rn > 1;
 /*
  Вывод к шагу 2.
@@ -66,3 +66,24 @@ WHERE rn > 1;
  Ожидаемый результат: DELETE 1, после него запрос шага 1 — 0 строк, после ROLLBACK заказ 14 снова на месте.
 */
 
+BEGIN;
+WITH t1 AS (SELECT id
+            FROM (SELECT id,
+                         ROW_NUMBER() OVER (PARTITION BY customer_id, ordered_on, amount ORDER BY id) rn
+                  FROM orders) t
+            WHERE rn > 1)
+DELETE
+FROM orders
+WHERE id IN (SELECT id FROM t1);
+ROLLBACK;
+/*
+ Вывод к шагу 3.
+ DELETE FROM таблица WHERE условие — удаляет все строки, где условие истинно; без WHERE — всю таблицу.
+ Список лишних id — запрос шага 2; удалить по нему: WHERE id IN (подзапрос) или через WITH.
+ WITH имя AS (запрос) — именованный подзапрос, CTE (Common Table Expression);
+ после WITH может идти не только SELECT, но и DELETE, UPDATE, INSERT. Точки с запятой между ними нет.
+ Опасные изменения на практике — в транзакции: BEGIN; DELETE …; проверка; ROLLBACK (или COMMIT).
+ В DataGrip auto-commit: BEGIN, DELETE, проверку и ROLLBACK выполнять подряд в одной консоли.
+ Проверено: DELETE 1, после него повторов 0, после ROLLBACK снова 15 заказов.
+ Чтобы повторы не появлялись снова — уникальный индекс по колонкам повтора.
+*/
